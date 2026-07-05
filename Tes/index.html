@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Tes Gaya Kerja — DISC</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#12172B; --surface:#1B2340; --surface2:#242C4F;
+    --text:#EDEFF7; --muted:#8B93B4; --border:#323C68;
+    --d:#D9483F; --i:#E0A73A; --s:#3E9A5C; --c:#3A73C4;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:'Inter',sans-serif; -webkit-font-smoothing:antialiased;
+  }
+  .display{ font-family:'Sora',sans-serif; }
+  .mono{ font-family:'JetBrains Mono',monospace; }
+  .screen{
+    min-height:100vh; display:flex; align-items:center; justify-content:center;
+    padding:24px;
+  }
+  .card{
+    width:100%; max-width:440px; background:var(--surface);
+    border:1px solid var(--border); border-radius:16px; padding:24px;
+  }
+  input{
+    width:100%; background:var(--surface2); color:var(--text);
+    border:1px solid var(--border); border-radius:8px; padding:10px 12px;
+    font-size:14px; outline:none; font-family:'Inter',sans-serif;
+  }
+  label{ display:block; font-size:12px; color:var(--muted); margin-bottom:4px; }
+  .btn-primary{
+    width:100%; background:var(--text); color:var(--bg); border:none;
+    border-radius:8px; padding:12px; font-weight:600; font-size:14px;
+    cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px;
+  }
+  .btn-primary:disabled{ opacity:.35; cursor:not-allowed; }
+  .btn-ghost{
+    background:transparent; border:none; color:var(--muted); font-size:13px;
+    cursor:pointer; padding:8px 12px; display:flex; align-items:center; gap:6px;
+  }
+  .btn-ghost:disabled{ opacity:.3; cursor:not-allowed; }
+  .scale-row{ display:flex; gap:6px; }
+  .scale-btn{
+    flex:1; padding:12px 0; border-radius:8px; font-weight:600; font-size:14px;
+    background:var(--surface2); color:var(--muted); border:1px solid var(--border);
+    cursor:pointer;
+  }
+  .scale-btn.active{ background:var(--text); color:var(--bg); border-color:var(--text); }
+  .scale-labels{ display:flex; justify-content:space-between; font-size:10px; color:var(--muted); margin-top:6px;}
+  .admin-toggle{
+    position:fixed; bottom:16px; right:16px; font-size:11px; padding:6px 12px;
+    border-radius:999px; background:var(--surface); color:var(--muted);
+    border:1px solid var(--border); cursor:pointer;
+  }
+  .top-bar{ display:flex; justify-content:space-between; align-items:center; margin-bottom:24px; flex-wrap:wrap; gap:12px;}
+  .stat-card{ background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:14px; }
+  .stat-num{ font-size:20px; font-weight:700; }
+  .row-card{ background:var(--surface); border:1px solid var(--border); border-radius:12px; overflow:hidden; margin-bottom:8px; }
+  .row-head{ width:100%; display:flex; align-items:center; justify-content:space-between; padding:12px 16px; background:transparent; border:none; color:inherit; cursor:pointer; text-align:left; }
+  .badge{ font-size:11px; font-weight:600; padding:4px 10px; border-radius:999px; white-space:nowrap; }
+  .bars{ display:flex; align-items:flex-end; gap:14px; height:120px; padding:10px 0 0; }
+  .bar-col{ flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%; }
+  .bar{ width:100%; border-radius:4px 4px 0 0; transition:height .3s ease; }
+  .bar-label{ font-size:10px; color:var(--muted); margin-top:6px; text-align:center;}
+  .detail-list{ display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:14px; padding:0 16px 16px; }
+  .detail-item{ font-size:11px; color:var(--muted); display:flex; justify-content:space-between; gap:8px; margin-bottom:4px; }
+  .search-wrap{ position:relative; margin-bottom:16px; }
+  .search-wrap input{ padding-left:14px; }
+  a.download-link{ display:none; }
+  ::placeholder{ color:var(--muted); opacity:.7; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+// ---------------- Data & konten tes ----------------
+const DIM_META = {
+  D: { label: "Dominance", nama: "Dominan", color: "var(--d)", hex:"#D9483F" },
+  I: { label: "Influence", nama: "Pengaruh", color: "var(--i)", hex:"#E0A73A" },
+  S: { label: "Steadiness", nama: "Stabil", color: "var(--s)", hex:"#3E9A5C" },
+  C: { label: "Compliance", nama: "Teliti", color: "var(--c)", hex:"#3A73C4" },
+};
+
+const RAW = {
+  D: [
+    "Saya suka mengambil alih kendali saat menghadapi masalah.",
+    "Saya lebih fokus pada hasil akhir daripada proses.",
+    "Saya cenderung langsung mengambil keputusan tanpa banyak pertimbangan.",
+    "Saya senang menghadapi tantangan dan persaingan.",
+    "Saya cenderung berbicara terus terang, walau terasa keras bagi sebagian orang.",
+    "Saya tidak sabar dengan orang yang bertele-tele.",
+    "Saya suka memimpin dan mengarahkan orang lain.",
+  ],
+  I: [
+    "Saya mudah akrab dengan orang baru.",
+    "Saya senang menjadi pusat perhatian dalam kelompok.",
+    "Saya suka menyampaikan ide dengan penuh semangat.",
+    "Saya optimis bahwa segala sesuatu akan berjalan baik.",
+    "Saya lebih suka berdiskusi daripada bekerja sendirian.",
+    "Saya cukup mudah membujuk orang lain untuk setuju dengan saya.",
+    "Saya senang merayakan pencapaian bersama tim.",
+  ],
+  S: [
+    "Saya lebih nyaman dengan rutinitas yang stabil.",
+    "Saya sabar mendengarkan orang lain sebelum merespons.",
+    "Saya berusaha menjaga keharmonisan dalam tim.",
+    "Saya setia dan konsisten dalam menjalankan tugas.",
+    "Saya butuh waktu untuk menyesuaikan diri dengan perubahan mendadak.",
+    "Saya lebih suka bekerja di belakang layar daripada tampil di depan.",
+    "Saya menghindari konflik terbuka jika memungkinkan.",
+  ],
+  C: [
+    "Saya memeriksa detail dengan teliti sebelum menyelesaikan tugas.",
+    "Saya lebih suka mengikuti prosedur dan aturan yang jelas.",
+    "Saya butuh data dan fakta sebelum mengambil keputusan.",
+    "Saya cenderung berhati-hati sebelum mengambil risiko.",
+    "Saya menganalisis situasi secara mendalam sebelum bertindak.",
+    "Saya menetapkan standar tinggi untuk pekerjaan saya sendiri.",
+    "Saya kurang nyaman jika harus berimprovisasi tanpa perencanaan.",
+  ],
+};
+
+const STATEMENTS = [];
+for (let i = 0; i < 7; i++) {
+  ["D","I","S","C"].forEach((dim) => STATEMENTS.push({ id: dim+i, dim, text: RAW[dim][i] }));
+}
+
+const SCALE = [1,2,3,4,5];
+
+// Ganti kode ini sebelum membagikan link ke admin lain.
+const ADMIN_PASSCODE = "psikologi2026";
+
+function uid(){ return Date.now()+"_"+Math.random().toString(36).slice(2,9); }
+
+// ---------------- State global ----------------
+let state = {
+  view: "landing", // landing | test | thankyou | adminLogin | adminDashboard
+  participant: null,
+  idx: 0,
+  answers: {},
+  saveStatus: "saving",
+  admin: { subs:null, loading:true, err:"", q:"", openId:null },
+};
+
+const app = document.getElementById("app");
+
+function render(){
+  if(state.view==="landing") return renderLanding();
+  if(state.view==="test") return renderTest();
+  if(state.view==="thankyou") return renderThankYou();
+  if(state.view==="adminLogin") return renderAdminLogin();
+  if(state.view==="adminDashboard") return renderAdminDashboard();
+}
+
+// ---------------- Ring SVG ----------------
+function ringSvg(progress, size){
+  size = size||108;
+  const r1=46, r2=34, cx=size/2, cy=size/2;
+  const c1=2*Math.PI*r1, c2=2*Math.PI*r2, quarter=c1/4;
+  const dims=["D","I","S","C"];
+  let arcs = dims.map((d,i)=>{
+    return `<circle cx="${cx}" cy="${cy}" r="${r1}" fill="none" stroke="${DIM_META[d].hex}" stroke-width="7"
+      stroke-dasharray="${quarter-3} ${c1-quarter+3}" stroke-dashoffset="${-i*quarter}"
+      transform="rotate(-90 ${cx} ${cy})" stroke-linecap="round" opacity="0.9"/>`;
+  }).join("");
+  const progArc = `<circle cx="${cx}" cy="${cy}" r="${r2}" fill="none" stroke="#FFFFFF" stroke-width="5"
+    stroke-dasharray="${c2*progress} ${c2}" transform="rotate(-90 ${cx} ${cy})" stroke-linecap="round" opacity="0.95"/>`;
+  const label = `<text x="${cx}" y="${cy+5}" text-anchor="middle" fill="var(--text)" font-size="15" font-weight="700" font-family="Sora,sans-serif">${Math.round(progress*100)}%</text>`;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">${arcs}${progArc}${label}</svg>`;
+}
+
+// ---------------- Landing ----------------
+function renderLanding(){
+  app.innerHTML = `
+    <div class="screen">
+      <div style="width:100%;max-width:440px;">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px;">
+          ${ringSvg(0,56)}
+          <div>
+            <div class="mono" style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);">Tes Gaya Kerja</div>
+            <h1 class="display" style="font-size:24px;margin:2px 0 0;">DISC Profile</h1>
+          </div>
+        </div>
+        <div class="card">
+          <p style="font-size:13px;line-height:1.6;color:var(--muted);margin-top:0;">
+            28 pernyataan singkat tentang cara Anda bekerja dan berinteraksi. Jawab spontan
+            berdasarkan kebiasaan sehari-hari — tidak ada jawaban benar atau salah.
+            Waktu pengerjaan sekitar 5–7 menit.
+          </p>
+          <label>Nama lengkap *</label>
+          <input id="inp-nama" placeholder="Nama Anda" style="margin-bottom:14px;" />
+          <label>Email (opsional)</label>
+          <input id="inp-email" placeholder="nama@email.com" style="margin-bottom:4px;" />
+          <p id="err-msg" style="font-size:12px;color:var(--d);min-height:16px;margin:6px 0 0;"></p>
+          <button class="btn-primary" id="btn-start" style="margin-top:10px;">Mulai Tes →</button>
+        </div>
+        <p style="font-size:11px;text-align:center;color:var(--muted);margin-top:16px;">
+          Hasil tes hanya dapat dilihat oleh administrator.
+        </p>
+      </div>
+    </div>
+    <button class="admin-toggle" id="btn-admin">Admin</button>
+  `;
+  document.getElementById("btn-start").onclick = () => {
+    const nama = document.getElementById("inp-nama").value.trim();
+    const email = document.getElementById("inp-email").value.trim();
+    if(!nama){ document.getElementById("err-msg").textContent = "Nama wajib diisi."; return; }
+    state.participant = { nama, email };
+    state.idx = 0; state.answers = {};
+    state.view = "test"; render();
+  };
+  document.getElementById("btn-admin").onclick = () => { state.view="adminLogin"; render(); };
+}
+
+// ---------------- Test flow ----------------
+function renderTest(){
+  const cur = STATEMENTS[state.idx];
+  const progress = state.idx / STATEMENTS.length;
+  const selected = state.answers[cur.id];
+  app.innerHTML = `
+    <div class="screen">
+      <div style="width:100%;max-width:520px;">
+        <div class="top-bar">
+          <div class="mono" style="font-size:12px;color:var(--muted);">${String(state.idx+1).padStart(2,"0")} / ${STATEMENTS.length}</div>
+          ${ringSvg(progress,64)}
+        </div>
+        <div class="card" style="min-height:220px;display:flex;flex-direction:column;justify-content:space-between;">
+          <p class="display" style="font-size:18px;line-height:1.5;font-weight:600;margin:0 0 24px;">${cur.text}</p>
+          <div>
+            <div class="scale-row" id="scale-row">
+              ${SCALE.map(v=>`<button class="scale-btn ${selected===v?'active':''}" data-v="${v}">${v}</button>`).join("")}
+            </div>
+            <div class="scale-labels"><span>Sangat Tidak Setuju</span><span>Sangat Setuju</span></div>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:18px;">
+          <button class="btn-ghost" id="btn-back" ${state.idx===0?"disabled":""}>← Kembali</button>
+          <button class="btn-primary" id="btn-next" style="width:auto;padding:10px 20px;" ${!selected?"disabled":""}>
+            ${state.idx===STATEMENTS.length-1?"Selesai":"Lanjut →"}
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+  document.querySelectorAll(".scale-btn").forEach(btn=>{
+    btn.onclick = () => {
+      state.answers[cur.id] = parseInt(btn.dataset.v,10);
+      render();
+    };
+  });
+  document.getElementById("btn-back").onclick = () => { if(state.idx>0){ state.idx--; render(); } };
+  document.getElementById("btn-next").onclick = () => {
+    if(!state.answers[cur.id]) return;
+    if(state.idx < STATEMENTS.length-1){ state.idx++; render(); }
+    else finishTest();
+  };
+}
+
+function scoreAnswers(participant, answers){
+  const totals = { D:0, I:0, S:0, C:0 };
+  STATEMENTS.forEach(s => totals[s.dim] += answers[s.id]||0);
+  const pct = {};
+  Object.keys(totals).forEach(k => pct[k] = Math.round(((totals[k]-7)/(35-7))*100));
+  const dominant = Object.keys(totals).reduce((a,b)=> totals[a]>=totals[b]?a:b);
+  return {
+    id: uid(), nama: participant.nama, email: participant.email||"",
+    submittedAt: new Date().toISOString(),
+    answers: STATEMENTS.map(s=>({id:s.id, dim:s.dim, text:s.text, rating:answers[s.id]})),
+    totals, pct, dominant,
+  };
+}
+
+async function finishTest(){
+  state.view = "thankyou";
+  state.saveStatus = "saving";
+  render();
+  const record = scoreAnswers(state.participant, state.answers);
+  try{
+    const res = await window.storage.set("disc_sub_"+record.id, JSON.stringify(record), true);
+    state.saveStatus = res ? "done" : "error";
+  }catch(e){
+    state.saveStatus = "error";
+  }
+  render();
+}
+
+function renderThankYou(){
+  let inner = "";
+  if(state.saveStatus==="saving"){
+    inner = `<p style="color:var(--muted);font-size:14px;">Menyimpan jawaban...</p>`;
+  } else if(state.saveStatus==="error"){
+    inner = `<p style="color:var(--d);font-size:14px;">Gagal menyimpan jawaban. Periksa koneksi lalu muat ulang halaman untuk mencoba lagi.</p>`;
+  } else {
+    inner = `
+      <div style="font-size:40px;color:var(--s);margin-bottom:12px;">✓</div>
+      <h2 class="display" style="font-size:20px;margin:0 0 8px;">Terima kasih!</h2>
+      <p style="font-size:14px;color:var(--muted);margin:0;">Jawaban Anda sudah tersimpan. Hasil akan ditinjau oleh administrator.</p>
+    `;
+  }
+  app.innerHTML = `<div class="screen"><div style="text-align:center;max-width:360px;">${inner}</div></div>`;
+}
+
+// ---------------- Admin login ----------------
+function renderAdminLogin(){
+  app.innerHTML = `
+    <div class="screen">
+      <div class="card" style="max-width:340px;">
+        <div style="font-size:22px;margin-bottom:8px;">🔒</div>
+        <h2 class="display" style="font-size:18px;margin:0 0 4px;">Akses Admin</h2>
+        <p style="font-size:12px;color:var(--muted);margin:0 0 16px;">Masukkan kode akses untuk melihat hasil tes.</p>
+        <input id="inp-code" type="password" placeholder="Kode akses" style="margin-bottom:8px;" />
+        <p id="admin-err" style="font-size:12px;color:var(--d);min-height:16px;margin:0 0 8px;"></p>
+        <button class="btn-primary" id="btn-login">Masuk</button>
+        <button class="btn-ghost" id="btn-cancel" style="width:100%;justify-content:center;margin-top:10px;">Kembali ke tes</button>
+      </div>
+    </div>
+  `;
+  const tryLogin = () => {
+    const code = document.getElementById("inp-code").value;
+    if(code === ADMIN_PASSCODE){ state.view = "adminDashboard"; render(); }
+    else document.getElementById("admin-err").textContent = "Kode salah.";
+  };
+  document.getElementById("btn-login").onclick = tryLogin;
+  document.getElementById("inp-code").onkeydown = (e) => { if(e.key==="Enter") tryLogin(); };
+  document.getElementById("btn-cancel").onclick = () => { state.view="landing"; render(); };
+}
+
+// ---------------- Admin dashboard ----------------
+async function loadSubmissions(){
+  state.admin.loading = true; state.admin.err = ""; render();
+  try{
+    const listRes = await window.storage.list("disc_sub_", true);
+    const keys = (listRes && listRes.keys) || [];
+    const results = await Promise.all(keys.map(async (k)=>{
+      try{
+        const r = await window.storage.get(k, true);
+        return r ? JSON.parse(r.value) : null;
+      }catch(e){ return null; }
+    }));
+    state.admin.subs = results.filter(Boolean).sort((a,b)=> new Date(b.submittedAt)-new Date(a.submittedAt));
+  }catch(e){
+    state.admin.err = "Gagal memuat data. Coba muat ulang.";
+    state.admin.subs = [];
+  }finally{
+    state.admin.loading = false; render();
+  }
+}
+
+function exportCsv(){
+  const subs = state.admin.subs || [];
+  const header = ["Nama","Email","Tanggal","D","I","S","C","Tipe Dominan"];
+  const rows = subs.map(s => [
+    s.nama, s.email, s.submittedAt, s.totals.D, s.totals.I, s.totals.S, s.totals.C,
+    s.dominant+" - "+DIM_META[s.dominant].label,
+  ]);
+  const csv = [header,...rows].map(r => r.map(c => `"${String(c??"").replace(/"/g,'""')}"`).join(",")).join("\n");
+  const blob = new Blob([csv], {type:"text/csv;charset=utf-8;"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = "hasil_tes_disc_"+new Date().toISOString().slice(0,10)+".csv";
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(url);
+}
+
+function renderAdminDashboard(){
+  const a = state.admin;
+  const subs = a.subs;
+
+  if(a.loading){
+    app.innerHTML = `<div class="screen"><p style="color:var(--muted);font-size:14px;">Memuat data...</p></div>`;
+    return;
+  }
+
+  const filtered = (subs||[]).filter(s =>
+    (s.nama||"").toLowerCase().includes(a.q.toLowerCase()) ||
+    (s.email||"").toLowerCase().includes(a.q.toLowerCase())
+  );
+  const distribution = ["D","I","S","C"].map(d => ({
+    dim:d, count:(subs||[]).filter(s=>s.dominant===d).length,
+  }));
+
+  app.innerHTML = `
+    <div style="min-height:100vh;padding:32px 20px;">
+      <div style="max-width:900px;margin:0 auto;">
+        <div class="top-bar">
+          <div>
+            <div class="mono" style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);">Admin</div>
+            <h1 class="display" style="font-size:22px;margin:2px 0 0;">Hasil Tes DISC</h1>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn-ghost" id="btn-reload" style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;">⟳ Muat ulang</button>
+            <button class="btn-primary" id="btn-export" style="width:auto;padding:8px 14px;font-size:12px;" ${!subs?.length?"disabled":""}>⬇ Export CSV</button>
+            <button class="btn-ghost" id="btn-exit">Keluar</button>
+          </div>
+        </div>
+
+        ${a.err ? `<p style="color:var(--d);font-size:13px;">${a.err}</p>` : ""}
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin-bottom:20px;">
+          <div class="stat-card">
+            <div style="font-size:10px;color:var(--muted);margin-bottom:4px;">👥 Total</div>
+            <div class="stat-num display">${subs.length}</div>
+          </div>
+          ${distribution.map(d=>`
+            <div class="stat-card">
+              <div style="font-size:10px;color:${DIM_META[d.dim].color};margin-bottom:4px;">${d.dim} · ${DIM_META[d.dim].nama}</div>
+              <div class="stat-num display">${d.count}</div>
+            </div>
+          `).join("")}
+        </div>
+
+        <div class="search-wrap">
+          <input id="inp-search" placeholder="Cari nama atau email..." value="${a.q}" />
+        </div>
+
+        ${filtered.length===0 ? `
+          <p style="text-align:center;color:var(--muted);font-size:13px;padding:40px 0;">
+            ${subs.length===0 ? "Belum ada peserta yang mengisi tes." : "Tidak ada hasil yang cocok."}
+          </p>
+        ` : filtered.map(s => renderRow(s)).join("")}
+      </div>
+    </div>
+  `;
+
+  document.getElementById("btn-reload").onclick = loadSubmissions;
+  document.getElementById("btn-export").onclick = exportCsv;
+  document.getElementById("btn-exit").onclick = () => { state.view="landing"; render(); };
+  document.getElementById("inp-search").oninput = (e) => { a.q = e.target.value; render();
+    // restore focus & cursor after re-render
+    const inp = document.getElementById("inp-search");
+    inp.focus(); inp.selectionStart = inp.selectionEnd = inp.value.length;
+  };
+
+  filtered.forEach(s => {
+    const head = document.getElementById("row-head-"+s.id);
+    if(head) head.onclick = () => { a.openId = (a.openId===s.id ? null : s.id); render(); };
+  });
+}
+
+function renderRow(s){
+  const isOpen = state.admin.openId === s.id;
+  const dm = DIM_META[s.dominant];
+  let detail = "";
+  if(isOpen){
+    const bars = ["D","I","S","C"].map(d => `
+      <div class="bar-col">
+        <div class="bar" style="height:${Math.max(4,s.pct[d])}%;background:${DIM_META[d].hex};"></div>
+        <div class="bar-label">${d}<br/><span class="mono">${s.pct[d]}%</span></div>
+      </div>
+    `).join("");
+    const lists = ["D","I","S","C"].map(d => `
+      <div>
+        <div style="font-size:10px;font-weight:600;color:${DIM_META[d].color};margin-bottom:6px;">
+          ${d} · ${DIM_META[d].nama} (${s.totals[d]}/35)
+        </div>
+        ${s.answers.filter(x=>x.dim===d).map(x=>`
+          <div class="detail-item"><span>${x.text}</span><span class="mono" style="color:var(--text);">${x.rating}</span></div>
+        `).join("")}
+      </div>
+    `).join("");
+    detail = `
+      <div style="padding:0 16px 16px;">
+        <div class="bars">${bars}</div>
+        <div class="detail-list">${lists}</div>
+      </div>
+    `;
+  }
+  return `
+    <div class="row-card">
+      <button class="row-head" id="row-head-${s.id}">
+        <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+          <span style="color:var(--muted);">${isOpen?"▾":"▸"}</span>
+          <div style="min-width:0;">
+            <div style="font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${s.nama}</div>
+            <div style="font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+              ${s.email||"—"} · ${new Date(s.submittedAt).toLocaleString("id-ID")}
+            </div>
+          </div>
+        </div>
+        <span class="badge" style="background:${dm.hex}22;color:${dm.color};">${s.dominant} · ${dm.nama}</span>
+      </button>
+      ${detail}
+    </div>
+  `;
+}
+
+// hook admin dashboard entry to trigger load
+const _origRender = render;
+render = function(){
+  _origRender();
+  if(state.view==="adminDashboard" && state.admin.subs===null && !state.admin._loading){
+    state.admin._loading = true;
+    loadSubmissions();
+  }
+};
+
+render();
+</script>
+</body>
+</html>
